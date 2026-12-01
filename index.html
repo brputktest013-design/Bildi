@@ -7505,6 +7505,126 @@ window.gcGiftBgApply=function(root,u){
 .pf2.gbg .pf-body{padding-bottom:120px}
 .pf2.gbg .gt{background:rgba(255,255,255,.07)}
 </style>
+<script id="gc-link-login">
+/* ===== Вход в приложении через сайт («дать доступ к аккаунту») =====
+   Приложение: кнопка «Войти через сайт» -> открывает сайт со ссылкой #link=<токен> и ждёт ответа.
+   Сайт: если открыт по такой ссылке и вы вошли в аккаунт, появляется окно «Дать доступ к аккаунту».
+   Связь между ними идёт через ту же облачную базу, что и остальное приложение (GCCLOUD). */
+(function(){'use strict';
+const SITE_URL='https://gramcord.online/';   /* адрес вашего сайта */
+const TTL=5*60*1000;                          /* ссылка живёт 5 минут */
+const $=s=>document.querySelector(s);
+const cloud=()=>window.GCCLOUD&&window.GCCLOUD.on&&window.GCCLOUD.on()?window.GCCLOUD:null;
+const hex=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('')};
+const isApp=()=>{try{const C=window.Capacitor;if(C){if(C.isNativePlatform)return !!C.isNativePlatform();if(C.getPlatform)return C.getPlatform()!=='web'}}catch(e){}return location.protocol==='capacitor:'||location.origin==='https://localhost'};
+const say=m=>{try{toast(m)}catch(e){}};
+/* аккаунты администрации через ссылку не передаются */
+async function isPrivileged(p,u){
+ try{if(p===ADMIN_PHONE||p===SIX_PHONE)return true}catch(e){}
+ try{if(u&&(u.admin||u.mod||(typeof gcMod==='function'&&gcMod(u))))return true}catch(e){}
+ try{if(window.gcStaff&&await window.gcStaff(p))return true}catch(e){}
+ return false}
+
+/* ---------- ПРИЛОЖЕНИЕ ---------- */
+let tok=null,pt=null,tm=null;
+function stopWait(){clearInterval(pt);clearTimeout(tm);pt=tm=null;const t=tok;tok=null;if(t&&cloud()){try{cloud().api('link/'+t,'PUT',null)}catch(e){}}}
+function back(){stopWait();$('#sL').style.display='none';$('#s1').style.display='grid'}
+function openSite(){if(!tok)return;const u=SITE_URL+'#link='+tok;try{window.open(u,'_blank')}catch(e){}}
+async function finish(p,cu){
+ try{smsOff()}catch(e){}
+ GENC=null;try{clearInterval(rsT)}catch(e){}
+ initUsers();
+ let i=users.findIndex(q=>q.phone===p);
+ if(cu&&typeof cu==='object'&&cu.phone===p){if(i>=0)users[i]=Object.assign({},users[i],cu);else users.push(cu)}
+ let u=users.find(q=>q.phone===p);
+ if(!u){u={phone:p,name:'',badges:[],verified:false,cord:100,reg:Date.now()};users.push(u)}
+ user=u;phone=p;
+ await gcPermsLoad();
+ if(!u.admin&&GCP[u.phone]&&GCP[u.phone]._m)u.mod=true;
+ sid='s'+Date.now();sess=[{id:sid,dev:dev(),ts:Date.now()}];
+ S.s('user',user);S.s('sess',sess);S.s('sid',sid);saveUser();
+ $('#sL').style.display='none';$('#s1').style.display='none';
+ if(!user.name||!user.un){$('#s3').style.display='grid';$('#nm0').value=user.name||'';$('#nm0').focus()}else start()}
+let busy=false;
+async function poll(){
+ if(!tok||busy)return;busy=true;const t=tok;
+ try{
+  const v=await cloud().api('link/'+t);
+  if(t!==tok)return;
+  if(v&&v.st==='no'){$('#eL').textContent='Доступ отклонён на сайте.';stopWait();return}
+  if(v&&v.st==='ok'&&typeof v.phone==='string'&&/^\d{1,20}$/.test(v.phone)){
+   const p=v.phone;
+   if(await isPrivileged(p,null)){$('#eL').textContent='Для этого аккаунта вход через сайт недоступен.';stopWait();return}
+   let cu=null;try{cu=await cloud().api('users/'+p)}catch(e){$('#eL').textContent='Нет связи с сервером. Нажмите «Войти через сайт» ещё раз.';stopWait();return}
+   if(cu&&await isPrivileged(p,cu)){$('#eL').textContent='Для этого аккаунта вход через сайт недоступен.';stopWait();return}
+   stopWait();await finish(p,cu)}
+ }catch(e){}finally{busy=false}}
+async function begin(){
+ if(!cloud()){$('#e1').textContent='Нет связи с сервером. Проверьте интернет.';return}
+ stopWait();tok=hex(16);
+ try{await cloud().api('link/'+tok,'PUT',{st:'wait',ts:Date.now(),dev:dev()})}
+ catch(e){tok=null;$('#e1').textContent='Не удалось создать запрос. Попробуйте ещё раз.';return}
+ $('#e1').textContent='';$('#eL').textContent='';
+ $('#s1').style.display='none';$('#sL').style.display='grid';
+ openSite();
+ pt=setInterval(poll,2000);
+ tm=setTimeout(()=>{if(!tok)return;$('#eL').textContent='Время вышло. Попробуйте ещё раз.';stopWait()},TTL)}
+function buildApp(){
+ const s1=$('#s1'),card=$('#login .card');if(!s1||!card||$('#lnk'))return;
+ const b=document.createElement('button');b.className='btn g';b.id='lnk';b.type='button';b.textContent='Войти через сайт';b.onclick=begin;
+ const send=$('#send');if(send&&send.parentNode===s1)send.insertAdjacentElement('afterend',b);else s1.appendChild(b);
+ const p=document.createElement('div');p.id='sL';p.style.cssText='display:none;gap:14px';
+ p.innerHTML='<h1>Вход через сайт</h1><div class="mu">Сайт открылся в браузере. Войдите там в свой аккаунт и нажмите «Дать доступ». После этого вернитесь в приложение, вход произойдёт сам.</div><div class="err" id="eL"></div><button class="btn" id="reL" type="button">Открыть сайт ещё раз</button><button class="btn g" id="caL" type="button">Отмена</button>';
+ card.appendChild(p);$('#reL').onclick=openSite;$('#caL').onclick=back;
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})}
+
+/* ---------- САЙТ ---------- */
+function cardEl(inner){
+ let o=$('#lkgrant');if(o)o.remove();
+ o=document.createElement('div');o.id='lkgrant';
+ o.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.55)';
+ const c=document.createElement('div');
+ c.style.cssText='width:100%;max-width:380px;background:var(--bg,#fff);color:var(--tx,#111);border:1px solid var(--b2,#ddd);border-radius:16px;padding:22px;display:grid;gap:14px;font:inherit';
+ c.innerHTML=inner;o.appendChild(c);document.body.appendChild(o);return c}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function closeGrant(){const o=$('#lkgrant');if(o)o.remove();try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+async function showGrant(t){
+ const c0=cardEl('<h1 style="margin:0;font-size:20px">Дать доступ к аккаунту</h1><div class="mu">Проверяем запрос…</div>');
+ let v=null;try{v=await cloud().api('link/'+t)}catch(e){}
+ const alive=v&&v.st==='wait'&&typeof v.ts==='number'&&Math.abs(Date.now()-v.ts)<2*TTL;
+ const ph=user.phone;
+ const mk=(msg,btns)=>{const c=cardEl('<h1 style="margin:0;font-size:20px">Дать доступ к аккаунту</h1><div class="mu" style="line-height:1.4">'+msg+'</div>'+btns);return c};
+ if(!cloud()||!alive){const c=mk('Запрос устарел или уже использован. Нажмите «Войти через сайт» в приложении ещё раз.','<button class="btn" id="lkx" type="button">Закрыть</button>');c.querySelector('#lkx').onclick=closeGrant;return}
+ if(await isPrivileged(ph,user)){const c=mk('Для аккаунтов администрации вход через ссылку недоступен.','<button class="btn" id="lkx" type="button">Закрыть</button>');c.querySelector('#lkx').onclick=closeGrant;return}
+ const nm=esc(user.name||('+'+ph));
+ const c=mk('Приложение Gramcord на устройстве «'+esc(v.dev||'неизвестно')+'» просит войти в аккаунт <b>'+nm+'</b>.<br><br>Давайте доступ только если вы сами только что нажали «Войти через сайт» в приложении. Если нет, нажмите «Отклонить».','<div class="err" id="lke"></div><button class="btn" id="lky" type="button">Дать доступ</button><button class="btn g" id="lkn" type="button">Отклонить</button>');
+ c.querySelector('#lkn').onclick=async()=>{try{await cloud().api('link/'+t,'PUT',{st:'no',ts:Date.now()})}catch(e){}closeGrant()};
+ c.querySelector('#lky').onclick=async()=>{
+  const b=c.querySelector('#lky');b.disabled=true;
+  try{const cur=await cloud().api('link/'+t);if(!cur||cur.st!=='wait')throw 0;
+   await cloud().api('link/'+t,'PUT',{st:'ok',phone:ph,ts:Date.now(),dev:cur.dev||''})}
+  catch(e){b.disabled=false;c.querySelector('#lke').textContent='Не получилось. Запрос мог устареть: создайте новый в приложении.';return}
+  const d=mk('Готово. Вернитесь в приложение: вход в аккаунт <b>'+nm+'</b> произойдёт сам.','<button class="btn" id="lkx" type="button">Закрыть</button>');d.querySelector('#lkx').onclick=closeGrant;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
+function hint(on){
+ let h=$('#lkhint');
+ if(!on){if(h)h.remove();return}
+ if(h)return;h=document.createElement('div');h.id='lkhint';
+ h.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:99998;background:var(--bg,#fff);color:var(--tx,#111);border:1px solid var(--b2,#ddd);border-radius:12px;padding:12px 14px;text-align:center;font-size:14px';
+ h.textContent='Войдите в свой аккаунт, чтобы дать доступ приложению.';document.body.appendChild(h)}
+function buildSite(t){
+ const iv=setInterval(()=>{
+  let u=null;try{u=user}catch(e){}
+  const main=$('#main');
+  if(!u||!main||main.style.display==='none'){hint(true);return}
+  clearInterval(iv);hint(false);showGrant(t)},700)}
+
+/* ---------- запуск ---------- */
+const m=location.hash.match(/[#&]link=([0-9a-f]{32})(?:&|$)/);
+if(isApp())buildApp();
+else if(m)buildSite(m[1]);
+})();
+
+</script>
 </body>
 <style id="gc-remove-cyber-dock">
 #gc-cyber-dock,
