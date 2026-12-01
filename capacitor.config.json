@@ -1,0 +1,12 @@
+{
+  "appId": "online.gramcord.app",
+  "appName": "Gramcord",
+  "webDir": "www",
+  "backgroundColor": "#17212b",
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "SplashScreen": { "launchShowDuration": 600, "backgroundColor": "#17212b", "showSpinner": false },
+    "Keyboard": { "resize": "native" }
+  }
+}
