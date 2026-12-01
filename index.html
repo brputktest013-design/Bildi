@@ -1260,7 +1260,7 @@ drawMsgs=function(an,keep){const box=$('#msgs'),st=box.scrollTop,k=cur.s+'-'+cur
    const more=unsOf(u).filter(v=>v!==u.un);if(more.length){const w=h('div','uns');more.forEach(v=>{const c2=h('span','pun','@'+v);c2.onclick=e=>{e.stopPropagation();if(window.GCX)GCX.nameSheet(u,v)};if(ucOf(u,v))hl(c2,ucOf(u,v));w.append(c2)});first.after(w)}}};
 
  /* профиль-капля */
- const PV=h('div','bk pv');document.body.append(PV);PV.onclick=e=>{if(e.target===PV)PV.classList.remove('on')};
+ const PV=h('div','bk pv');document.body.append(PV);PV.onclick=e=>{if(e.target===PV)pclose()};
  let sel=null;
  function pal(c0,set){const w=h('div','pal');COL.forEach(c=>{const b=h('button','sw2'+(c0===c?' on':''));b.style.background=c;b.setAttribute('aria-label','Цвет '+c);b.onclick=()=>set(c);w.append(b)});
   const ci=h('input');ci.type='color';ci.className='ci';ci.value=(c0&&c0[0]==='#')?c0:'#4a7db5';ci.setAttribute('aria-label','Свой цвет');ci.onchange=()=>set(ci.value);w.append(ci);
@@ -1273,7 +1273,7 @@ drawMsgs=function(an,keep){const box=$('#msgs'),st=box.scrollTop,k=cur.s+'-'+cur
   /* ===== профиль в стиле мессенджера ===== */
  let pt='g',bioEdit=false;
  const MSGI='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H9.5L4 20.5z"/></svg>';
- const pclose=()=>PV.classList.remove('on');
+ const pclose=()=>{if(!PV.classList.contains('on'))return;if(window.gcPfClose)gcPfClose(PV);else PV.classList.remove('on')};
  const uidOf=u=>{if(u.uid>0)return u.uid;if(u.admin)return 100000;let x=7;String(u.phone).split('').forEach(ch=>x=(x*31+ch.charCodeAt(0))%900000);return 100000+x};window.gcUid=uidOf;
  const accOf=u=>{const c=neonC((isP(u)&&u.oe)?u.oe:(u.nc||''));return /^#[0-9a-fA-F]{6}$/.test(c)?c:'#e8472b'};
  function wingPath(){let p='';const B=[134,118],T=[[72,14],[34,46],[14,92],[20,140],[46,182]];
@@ -1419,7 +1419,7 @@ drawMsgs=function(an,keep){const box=$('#msgs'),st=box.scrollTop,k=cur.s+'-'+cur
   if(own){fab.textContent='✎';fab.style.fontSize='26px';fab.setAttribute('aria-label','Изменить описание');fab.onclick=()=>{bioEdit=true;render(u,true)}}
   else{fab.innerHTML=MSGI;fab.setAttribute('aria-label','Написать');fab.onclick=()=>{pclose();if(window.GCDM&&GCDM.open)GCDM.open(u.phone);else toast('Чаты пока недоступны')}}
   root.append(sc,fab);
-  PV.replaceChildren(root);if(!was)void PV.offsetWidth;PV.classList.add('on');
+  PV.replaceChildren(root);if(!was)void PV.offsetWidth;PV.classList.add('on');if(!was&&window.gcPfOpen)try{gcPfOpen(PV,root)}catch(_){}
   if(same||(own&&was))sc.scrollTop=st0}
  window.gRefreshProfile=()=>{if(PV.classList.contains('on')&&user&&render.last===user.phone)render(user,true)};
  function openMe(s){if(s!==undefined){sel=(sel===s?null:s);pt='s'}render(user,true)}
@@ -7518,12 +7518,6 @@ const cloud=()=>window.GCCLOUD&&window.GCCLOUD.on&&window.GCCLOUD.on()?window.GC
 const hex=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('')};
 const isApp=()=>{try{const C=window.Capacitor;if(C){if(C.isNativePlatform)return !!C.isNativePlatform();if(C.getPlatform)return C.getPlatform()!=='web'}}catch(e){}return location.protocol==='capacitor:'||location.origin==='https://localhost'};
 const say=m=>{try{toast(m)}catch(e){}};
-/* аккаунты администрации через ссылку не передаются */
-async function isPrivileged(p,u){
- try{if(p===ADMIN_PHONE||p===SIX_PHONE)return true}catch(e){}
- try{if(u&&(u.admin||u.mod||(typeof gcMod==='function'&&gcMod(u))))return true}catch(e){}
- try{if(window.gcStaff&&await window.gcStaff(p))return true}catch(e){}
- return false}
 
 /* ---------- ПРИЛОЖЕНИЕ ---------- */
 let tok=null,pt=null,tm=null;
@@ -7534,10 +7528,12 @@ async function finish(p,cu){
  try{smsOff()}catch(e){}
  GENC=null;try{clearInterval(rsT)}catch(e){}
  initUsers();
+ if(p===ADMIN_PHONE){try{gcDedupe(true)}catch(e){}}
  let i=users.findIndex(q=>q.phone===p);
  if(cu&&typeof cu==='object'&&cu.phone===p){if(i>=0)users[i]=Object.assign({},users[i],cu);else users.push(cu)}
- let u=users.find(q=>q.phone===p);
+ let u=(p===ADMIN_PHONE?users.find(q=>q.admin):null)||users.find(q=>q.phone===p);
  if(!u){u={phone:p,name:'',badges:[],verified:false,cord:100,reg:Date.now()};users.push(u)}
+ if(p===SIX_PHONE)u.mod=true;
  user=u;phone=p;
  await gcPermsLoad();
  if(!u.admin&&GCP[u.phone]&&GCP[u.phone]._m)u.mod=true;
@@ -7554,9 +7550,7 @@ async function poll(){
   if(v&&v.st==='no'){$('#eL').textContent='Доступ отклонён на сайте.';stopWait();return}
   if(v&&v.st==='ok'&&typeof v.phone==='string'&&/^\d{1,20}$/.test(v.phone)){
    const p=v.phone;
-   if(await isPrivileged(p,null)){$('#eL').textContent='Для этого аккаунта вход через сайт недоступен.';stopWait();return}
    let cu=null;try{cu=await cloud().api('users/'+p)}catch(e){$('#eL').textContent='Нет связи с сервером. Нажмите «Войти через сайт» ещё раз.';stopWait();return}
-   if(cu&&await isPrivileged(p,cu)){$('#eL').textContent='Для этого аккаунта вход через сайт недоступен.';stopWait();return}
    stopWait();await finish(p,cu)}
  }catch(e){}finally{busy=false}}
 async function begin(){
@@ -7595,7 +7589,6 @@ async function showGrant(t){
  const ph=user.phone;
  const mk=(msg,btns)=>{const c=cardEl('<h1 style="margin:0;font-size:20px">Дать доступ к аккаунту</h1><div class="mu" style="line-height:1.4">'+msg+'</div>'+btns);return c};
  if(!cloud()||!alive){const c=mk('Запрос устарел или уже использован. Нажмите «Войти через сайт» в приложении ещё раз.','<button class="btn" id="lkx" type="button">Закрыть</button>');c.querySelector('#lkx').onclick=closeGrant;return}
- if(await isPrivileged(ph,user)){const c=mk('Для аккаунтов администрации вход через ссылку недоступен.','<button class="btn" id="lkx" type="button">Закрыть</button>');c.querySelector('#lkx').onclick=closeGrant;return}
  const nm=esc(user.name||('+'+ph));
  const c=mk('Приложение Gramcord на устройстве «'+esc(v.dev||'неизвестно')+'» просит войти в аккаунт <b>'+nm+'</b>.<br><br>Давайте доступ только если вы сами только что нажали «Войти через сайт» в приложении. Если нет, нажмите «Отклонить».','<div class="err" id="lke"></div><button class="btn" id="lky" type="button">Дать доступ</button><button class="btn g" id="lkn" type="button">Отклонить</button>');
  c.querySelector('#lkn').onclick=async()=>{try{await cloud().api('link/'+t,'PUT',{st:'no',ts:Date.now()})}catch(e){}closeGrant()};
@@ -7624,6 +7617,57 @@ if(isApp())buildApp();
 else if(m)buildSite(m[1]);
 })();
 
+</script>
+<style id="pfx-css">
+.bk.pv.pcl{pointer-events:none}
+.pf2.pfx-in{animation:pfxIn .46s cubic-bezier(.2,.9,.25,1) both!important}
+@keyframes pfxIn{from{opacity:0;transform:scale(.93);filter:blur(10px)}60%{filter:blur(0)}to{opacity:1;transform:none;filter:none}}
+.pf2.pfx-out{animation:pfxOut .3s cubic-bezier(.4,0,.8,.4) both!important}
+@keyframes pfxOut{to{opacity:0;transform:scale(.94) translateY(14px);filter:blur(8px)}}
+.pfx-in .pf-av{animation:pfxAv .62s cubic-bezier(.3,1.5,.5,1) .06s both}
+@keyframes pfxAv{from{opacity:0;transform:translateX(-50%) scale(.45)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+.pfx-in .pf-bar{animation:pfxUp .4s ease .05s both}
+.pfx-in .pf-pills,.pfx-in .pf-card,.pfx-in .pf-tabs,.pfx-in .pf-body,.pfx-in .pf-fab{animation:pfxUp .5s cubic-bezier(.2,.9,.25,1) both}
+.pfx-in .pf-pills{animation-delay:.14s}.pfx-in .pf-card{animation-delay:.2s}.pfx-in .pf-tabs{animation-delay:.26s}.pfx-in .pf-body{animation-delay:.32s}
+.pfx-in .pf-fab{animation:pfxPop .5s cubic-bezier(.3,1.6,.5,1) .4s both}
+@keyframes pfxUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes pfxPop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+.pfx-fly{position:fixed;z-index:99999;margin:0;pointer-events:none;white-space:nowrap;transform-origin:0 0;will-change:transform,opacity;font-weight:700;color:#fff}
+@media(prefers-reduced-motion:reduce){.pf2.pfx-in,.pf2.pfx-out,.pfx-in *{animation:none!important}}
+</style>
+<script id="pfx-js">
+(function(){
+ const R=el=>{try{return el.getBoundingClientRect()}catch(_){return null}};
+ function srcEl(){const c=document.getElementById('ct');return c&&c.offsetParent&&R(c).width>0?c:null}
+ function fly(from,to,txt,cs,rev,done){
+  if(!from||!to||!from.width||!to.width){done&&done();return}
+  const f=document.createElement('div');f.className='pfx-fly';f.textContent=txt;
+  f.style.cssText+=';left:'+from.left+'px;top:'+from.top+'px;font-size:'+cs.fontSize+';font-family:'+cs.fontFamily+';line-height:'+from.height+'px';
+  document.body.append(f);
+  const sx=to.height/from.height||1,dx=to.left+to.width/2-(from.left+from.width/2*sx)-0,dy=to.top-from.top;
+  const k=[{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+(to.left+to.width/2-from.left-from.width*sx/2)+'px,'+dy+'px) scale('+sx+')',opacity:1,offset:.8},{transform:'translate('+(to.left+to.width/2-from.left-from.width*sx/2)+'px,'+dy+'px) scale('+sx+')',opacity:0}];
+  const an=f.animate(k,{duration:rev?300:460,easing:'cubic-bezier(.2,.9,.25,1)',fill:'forwards'});
+  an.onfinish=()=>{f.remove();done&&done()};an.oncancel=()=>f.remove();
+ }
+ window.gcPfOpen=function(PV,root){
+  const nm=root.querySelector('.pf-nm span'),s=srcEl();
+  root.classList.add('pfx-in');setTimeout(()=>root.classList.remove('pfx-in'),1000);
+  if(!nm||!s)return;
+  const to=R(nm),from=R(s),cs=getComputedStyle(s);
+  nm.parentNode.style.opacity=0;
+  fly(from,to,nm.textContent,cs,false,()=>{nm.parentNode.style.transition='opacity .18s';nm.parentNode.style.opacity=1});
+  setTimeout(()=>{if(nm.parentNode){nm.parentNode.style.transition='opacity .18s';nm.parentNode.style.opacity=1}},560);
+ };
+ window.gcPfClose=function(PV){
+  if(PV.classList.contains('pcl'))return;
+  const root=PV.querySelector('.pf2');if(!root){PV.classList.remove('on');return}
+  PV.classList.add('pcl');
+  const nm=root.querySelector('.pf-nm span'),s=srcEl();
+  if(nm&&s){const from=R(nm),to=R(s);fly(from,to,nm.textContent,getComputedStyle(s),true);nm.parentNode.style.opacity=0}
+  root.classList.remove('pfx-in');void root.offsetWidth;root.classList.add('pfx-out');
+  setTimeout(()=>{PV.classList.remove('on','pcl');root.classList.remove('pfx-out')},300);
+ };
+})();
 </script>
 </body>
 <style id="gc-remove-cyber-dock">
