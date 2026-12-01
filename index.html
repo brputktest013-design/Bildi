@@ -2556,7 +2556,7 @@ function botBox(){const bx=h('div','zipbox'),lst=h('div'),sel=new Set();let item
   if(!L.length){lst.append(h('div','mu',items.length?'Всё из очереди уже дропнуто.':'Очередь пуста: пришлите боту .tgs файл.'));return}
   L.forEach(x=>{const r=document.createElement('label');r.className='row';r.style.cssText='display:flex;gap:10px;align-items:center;cursor:pointer';
    const c=document.createElement('input');c.type='checkbox';c.style.cssText='width:auto;flex:none';c.checked=sel.has(x.id);c.onchange=()=>{if(c.checked)sel.add(x.id);else sel.delete(x.id)};
-   const t=h('span',null,(x.e?x.e+' ':'')+x.n);t.style.flex='1';
+   const t=h('span',null,(x.e?x.e+' ':'')+x.n+(x.mc?' · моделей: '+x.mc:''));t.style.flex='1';
    r.append(c,t,h('small','mu',Math.max(1,Math.round((x.sz||0)/1024))+' КБ'));lst.append(r)})};
  const load=async()=>{if(!base()){lst.replaceChildren(h('div','mu','Адрес бота не задан (GC_TG_URL).'));return}
   try{const r=await fetch(base()+'a=gifts').then(r=>r.json());if(!r||!r.ok)throw 0;items=r.list||[];[...sel].forEach(i=>{if(!items.some(x=>x.id===i))sel.delete(i)});paint()}
@@ -2567,19 +2567,25 @@ function botBox(){const bx=h('div','zipbox'),lst=h('div'),sel=new Set();let item
   go.disabled=true;
   try{toast('Загружаю из бота…');const got=[];
    for(const id of ids){try{const r=await fetch(base()+'a=giftfile&id='+encodeURIComponent(id)).then(r=>r.json());if(!r||!r.ok||!r.b)continue;
-     const raw=Uint8Array.from(atob(r.b),c=>c.charCodeAt(0)),b=await zGz(raw),js=await zGun(b);if(!(js&&js.layers&&js.w&&js.h))continue;got.push({id,n:r.n||'Подарок',e:r.e||'',b})}catch(e){}}
+     const read=async s=>{const b=await zGz(Uint8Array.from(atob(s),c=>c.charCodeAt(0))),js=await zGun(b);if(!(js&&js.layers&&js.w&&js.h))throw 0;return b};
+     if(r.models&&r.models.length){/* подарок из ZIP: все модели нужны по порядку, иначе номера выданных моделей съедут */
+      const ms=[];for(const m of r.models)ms.push({n:m.n||'Модель',b:await read(m.b)});got.push({id,n:r.n||'Подарок',e:r.e||'',models:ms})}
+     else got.push({id,n:r.n||'Подарок',e:r.e||'',b:await read(r.b)})}catch(e){}}
    if(!got.length){toast('Не удалось получить файлы из бота');return}
    const price=Math.max(0,Math.trunc(+zp.value||0)),live=+zs.value?1:0,emo=ze.value.trim();
-   const mk=async(list,nm,em)=>{const k='z'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d='z_'+k,seen=new Set();
-    const models=list.map((x,i)=>{let id=(x.n.toLowerCase().replace(/[^a-z0-9а-яё]+/gi,'_').replace(/^_+|_+$/g,'')||'m'+i);while(seen.has(id))id+='_';seen.add(id);return [id,zB64(x.b),x.n]});
+   const mk=async(list,nm,em,pack)=>{const k='z'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d='z_'+k,seen=new Set();
+    const models=(pack||list).map((x,i)=>{let id=(x.n.toLowerCase().replace(/[^a-z0-9а-яё]+/gi,'_').replace(/^_+|_+$/g,'')||'m'+i);while(seen.has(id))id+='_';seen.add(id);return [id,zB64(x.b),x.n]});
     window.TGDATA[d]=models;await idbSet('p_'+d,models);
     try{if(window.GCCLOUD&&window.GCCLOUD.on())await window.GCCLOUD.api('tgs/'+d,'PUT',models)}catch(e){}
-    GD.c=GD.c||[];GD.c.push({k,e:em||'🎁',n:nm.slice(0,40),p:price,live,tgs:1,d,cv:models[0][0],bids:list.map(x=>x.id),bm:Object.fromEntries(list.map((x,i)=>[x.id,i]))});return k};
+    GD.c=GD.c||[];GD.c.push({k,e:em||'🎁',n:nm.slice(0,40),p:price,live,tgs:1,d,cv:models[0][0],bids:list.map(x=>x.id),bm:Object.fromEntries(list.map((x,i)=>[x.id,pack?0:i]))});return k};
    let last;
-   if(zm.value==='one')last=await mk(got,zn.value.trim()||got[0].n,emo||got[0].e);
-   else for(const x of got)last=await mk([x],x.n,emo||x.e);
+   const packs=got.filter(x=>x.models),singles=got.filter(x=>!x.models);
+   for(const x of packs)last=await mk([x],(got.length===1&&zn.value.trim())||x.n,emo||x.e,x.models);
+   if(zm.value==='one'&&singles.length)last=await mk(singles,zn.value.trim()||singles[0].n,emo||singles[0].e);
+   else for(const x of singles)last=await mk([x],x.n,emo||x.e);
    await gdSave();GS.k=last;sel.clear();paint();drawSet();
-   toast('Дропнуто: '+(zm.value==='one'?'«'+(zn.value.trim()||got[0].n)+'» ('+got.length+' мод.)':got.length+' шт.')+(live?' · выложено всем':' · черновик'))}
+   const made=packs.length+(zm.value==='one'?(singles.length?1:0):singles.length),miss=ids.length-got.length;
+   toast('Дропнуто подарков: '+made+(miss?' · не загрузилось: '+miss:'')+(live?' · выложено всем':' · черновик'))}
   catch(err){toast('Ошибка: '+((err&&err.message)||err))}
   finally{go.disabled=false}},'btn');
  bx.append(lst,ze,zn,zp,zs,zm,go,bt('Обновить очередь',load,'g'));load();return bx}
@@ -7087,7 +7093,7 @@ const pb=$('#gcpb');if(pb)pb.style.display='none';
   /* подарки, выданные командой /gift в боте */
    each('sgifts',it=>{const key='s'+it.key,o=x.g[key];if(o&&o.t>=it.t)return;
     const D=(window.GCDROP&&GCDROP.get())||{},kd=arr(D.c).find(q=>q&&q.tgs&&arr(q.bids).includes(String(it.g)));if(!kd)return;
-    const m=kd.bm&&Number.isInteger(kd.bm[it.g])?kd.bm[it.g]:0,b=Math.max(0,Math.min(9,it.b|0));
+    const m=Number.isInteger(it.m)&&it.m>=0?it.m:kd.bm&&Number.isInteger(kd.bm[it.g])?kd.bm[it.g]:0,b=Math.max(0,Math.min(9,it.b|0));
     const g={id:'gb_'+it.key,k:kd.k,from:null,ts:it.t*1000||Date.now(),new:1,up:{m,b,n:it.n,v:2}};
     if(!arr(u.gifts).some(q=>q&&q.id===g.id)){u.gifts=[g].concat(arr(u.gifts));news.push('подарок «'+(kd.n||'Подарок')+'» #'+it.n)}
     x.g[key]={t:it.t}});
@@ -7553,33 +7559,6 @@ if(!watch()){var mo=new MutationObserver(function(){if(watch())mo.disconnect()})
 window.gcCurrencies=CUR;
 window.gcMoney=function(v,code){var c=CUR[code];if(!c)return String(v)+' '+code;var e=c[2],s=Math.abs(+v).toFixed(e).split('.'),i=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,c[3]||' '),n=e?i+(c[4]||'.')+s[1]:i,sp=c[6]?' ':'';
  return (v<0?'-':'')+(c[5]?c[0]+sp+n:n+sp+c[0])};
-})();
-</script>
-<script id="gc-no-login">
-/* Входа нет: приложение само создаёт локальный аккаунт на устройстве.
-   Остаётся только экран «Как вас зовут?» при первом запуске.
-   Вернуть вход: window.GC_NO_LOGIN=false до этого блока или удалить блок. */
-(function(){'use strict';
-if(window.GC_NO_LOGIN===false)return;
-var st=document.createElement('style');
-st.textContent='#s1,#s2,#s4{display:none!important}';
-document.head.appendChild(st);
-var busy=false;
-function pid(){var k='gc_local_phone',v='';try{v=localStorage.getItem(k)||''}catch(e){}
- if(!/^9\d{14}$/.test(v)){v='9';for(var i=0;i<14;i++)v+=Math.floor(Math.random()*10);try{localStorage.setItem(k,v)}catch(e){}}return v}
-function fix(){
- if(busy||typeof window.gcFinishLogin!=='function')return;
- var l=document.getElementById('login'),s3=document.getElementById('s3');
- if(!l||l.offsetParent===null||(s3&&s3.style.display==='grid'))return;
- busy=true;
- setTimeout(function(){
-  var l2=document.getElementById('login'),s3b=document.getElementById('s3');
-  if(!l2||l2.offsetParent===null||(s3b&&s3b.style.display==='grid')){busy=false;return}
-  Promise.resolve().then(function(){return window.gcFinishLogin(pid())}).catch(function(e){console.error(e)}).then(function(){busy=false})
- },500)}
-function init(){fix();
- new MutationObserver(fix).observe(document.getElementById('app')||document.body,{attributes:true,attributeFilter:['style','class'],subtree:true})}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 <style id="gc-fonts">
