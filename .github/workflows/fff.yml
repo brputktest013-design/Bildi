@@ -1,0 +1,5 @@
+- name: Sync web files
+  run: |
+    mkdir -p www
+    cp index.html www/index.html
+    npx cap sync android
