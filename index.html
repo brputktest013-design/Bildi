@@ -17,7 +17,7 @@
  window.fetch=function(input,init){
   var url=typeof input==='string'?input:(input&&input.url)||'';
   if(!/^https:\/\/(www\.)?gramcord\.online\//i.test(url))return of(input,init);
-  var method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase(),body=(init&&init.body!=null)?String(init.body):'';
+  var method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase(),body=(init&&init.body!=null)?String(init.body):'';if(method==='PATCH'){method='POST';url+=(url.indexOf('?')<0?'?':'&')+'_m=PATCH'}
   var id='h'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   return new Promise(function(res,rej){
    var to=setTimeout(function(){delete pend[id];rej(new TypeError('Failed to fetch (таймаут)'))},35000);
@@ -7654,7 +7654,7 @@ async function begin(){
  if(!cloud()){$('#e1').textContent='Нет связи с сервером. Проверьте интернет.';return}
  stopWait();tok=hex(16);
  try{await cloud().api('link/'+tok,'PUT',{st:'wait',ts:Date.now(),dev:dev()})}
- catch(e){tok=null;$('#e1').textContent='Не удалось создать запрос. Попробуйте ещё раз.';return}
+ catch(e){tok=null;$('#e1').textContent='Не удалось создать запрос ('+(e&&e.message||e)+'). Попробуйте ещё раз.';return}
  $('#e1').textContent='';$('#eL').textContent='';
  $('#s1').style.display='none';$('#sL').style.display='grid';
  openSite();
@@ -8065,7 +8065,7 @@ function paint(root,v){const o=root.querySelector('.gcbn');if(o)o.remove();if(!v
 async function setBn(t){const c=API();if(!c){toast('Нет связи с сервером');return}const f=await pick(t==='p'?'image/*':'video/*');if(!f)return;
  try{let d;if(t==='p')d=await shrink(f,1080);else{if(f.size>4194304){toast('Видео больше 4 МБ');return}const s=await vdur(f);if(!s||s>15){toast('Видео длиннее 15 секунд');return}d=await rd(f)}
   await c.api('bn/'+ph(),'PUT',{t,d,ts:Date.now()});BN.set(ph(),{t,d});toast('Баннер сохранён');
-  const r=PV&&PV.querySelector('.pf2');if(r&&window._gcOw&&window._gcOw.phone===ph())paint(r,BN.get(ph()))}catch(e){toast('Не удалось сохранить баннер')}}
+  const r=PV&&PV.querySelector('.pf2');if(r&&window._gcOw&&window._gcOw.phone===ph())paint(r,BN.get(ph()))}catch(e){toast('Не удалось сохранить баннер: '+(e&&e.message||e))}}
 async function delBn(){const c=API();if(!c)return;try{await c.api('bn/'+ph(),'PUT',null);BN.set(ph(),null);const r=PV&&PV.querySelector('.pf2');if(r)paint(r,null);toast('Баннер убран')}catch(e){toast('Не удалось убрать')}}
 if(PV)new MutationObserver(()=>{const r=PV.querySelector('.pf2');if(!r||r._bn)return;r._bn=1;const u=window._gcOw;if(!u||!u.phone)return;
  if(BN.has(u.phone))paint(r,BN.get(u.phone));else getBn(u.phone).then(v=>{if(r.isConnected&&window._gcOw===u)paint(r,v)})}).observe(PV,{childList:true});
