@@ -164,7 +164,46 @@ html,body{transition:background-color .4s,color .4s}
 @keyframes gunin{0%{opacity:0;transform:translate(-50%,-20px)}100%{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){.guc2e,#gup .ln.rv,.gunb{animation:none}}
 </style>
-</head><body>
+<style id="gc-hg-skin">/* HunterGram-style skin: deep navy, indigo accents, soft pills */
+html:root{--bg:#0a0f1d;--b2:#151c31;--b3:#0a0f1d;--ac:#5b6cf5;--mu:#8791ad;--tx:#f2f5ff;--hg-s:#101729;--hg-s2:#161e35;--hg-line:rgba(140,160,255,.08);--hg-sky:#2aabee;--hg-ind:#5b6cf5}
+html body,html body #app,html body #main,html body #chans,html body #chat,html body #set{background:#0a0f1d!important;color:var(--tx)}
+html body #chans .tgbar{padding-top:max(14px,env(safe-area-inset-top))}
+html body .tgt{font-size:31px!important;font-weight:500!important;letter-spacing:-.01em}
+html body .tpill{background:#171e30!important;border:0!important;border-radius:30px!important;min-height:54px;color:#8791ad;box-shadow:none}
+html body .tgf button{border-radius:22px!important;color:#8791ad;font-weight:600;transition:background .2s,color .2s}
+html body .tgf button.on{background:#17234a!important;color:#7d93ff!important}
+html body .tgl .ch.tg{background:#0a0f1d!important;transition:background .15s}
+html body .tgl .ch.tg:active{background:#101729!important}
+html body .tgbar,html body #chans h2,html body .tgf{background:#0a0f1d!important}
+html body .tga{box-shadow:0 4px 14px rgba(40,70,200,.22)}
+html body .tgn,html body .tgn .t{font-weight:600;font-size:18px;color:#f6f8ff}
+html body .tgp,html body .tgp *{color:#8791ad}
+html body .tgp .tgs,html body .tgl2 .tgs{color:#6f84ff}
+html body .tgtm{color:#2aabee!important;font-weight:600}
+html body .tgu{background:#5b6cf5!important;color:#fff!important;font-weight:700;box-shadow:0 2px 10px rgba(91,108,245,.45);border-radius:20px}
+html body .bd{filter:hue-rotate(18deg) saturate(.85) drop-shadow(0 0 6px rgba(91,108,245,.5))}
+html body #tgfab{background:linear-gradient(145deg,#33b7f5,#1f9ae0)!important;color:#fff;box-shadow:0 12px 30px rgba(42,171,238,.4),0 0 0 1px rgba(255,255,255,.08) inset!important}
+html body #tgcam,html body .tgcam{background:#121a2e!important;border:1px solid var(--hg-line)}
+html body #bnav{background:transparent!important;padding:0 14px max(14px,env(safe-area-inset-bottom))!important}
+html body #bnav .bn-in{background:linear-gradient(#0f1527,#0c1222)!important;border:1px solid var(--hg-line)!important;border-radius:34px!important;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+html body #bnav .bn-b{color:#98a2c0}
+html body #bnav .bn-b.on{color:#6f8cff!important}
+html body #bnav .bn-ind{background:#18234a!important;border-radius:26px!important}
+html body #bnav .bn-bd{background:#5b6cf5!important;color:#fff!important}
+html body .btn{background:linear-gradient(145deg,#33b7f5,#1f9ae0);border-radius:26px;font-weight:700;box-shadow:0 8px 22px rgba(42,171,238,.3)}
+html body .btn.g{background:#161e35;box-shadow:none;color:#c6cdea}
+html body input,html body select,html body textarea{background:#131a2e;border:1px solid var(--hg-line);border-radius:16px;color:var(--tx)}
+html body .card{background:#101729;border:1px solid var(--hg-line);border-radius:26px}
+html body #cmp{background:#0d1324;border-top:1px solid var(--hg-line)}
+html body #hd{background:#0d1324;border-bottom:1px solid var(--hg-line)}
+/* профиль */
+html body .pf2 .pf-av{border:0!important;box-shadow:0 18px 50px rgba(106,92,220,.38)!important}
+html body .pf2 .pf-nm{font-weight:600;letter-spacing:-.01em}
+html body .pf2 .pf-pill{background:rgba(14,20,40,.72)!important;border:1px solid var(--hg-line)!important;border-radius:22px!important;backdrop-filter:blur(10px);font-weight:600}
+html body .pf2 .pf-card,html body .pf2 .pf-info{background:rgba(12,18,36,.82)!important;border:1px solid var(--hg-line);border-radius:26px!important}
+html body .pf2 .pf-bar button,html body .pf2 .pf-bar .tcir{background:rgba(13,19,38,.85)!important;border:1px solid var(--hg-line)}
+html body .sbk{background:#121a30!important}
+</style></head><body>
 <div id="splash" aria-label="Gramcord"><div class="glow"></div>
 <div class="av2"><svg class="em" viewBox="-30 -30 160 160" aria-hidden="true">
 <circle class="rp1" cx="50" cy="50" r="72"/><circle class="rp2" cx="50" cy="50" r="72"/>
@@ -667,7 +706,7 @@ function drawMsgs(an){const box=$('#msgs');box.innerHTML='';(msgs[cur.s+'-'+cur.
 function send(){const i=$('#mi'),t=i.value.trim();if(!t)return;const k=cur.s+'-'+cur.c;(msgs[k]=msgs[k]||[]).push({u:user.name,t,ts:Date.now()});S.s('msgs',msgs);i.value='';drawMsgs(1)}
 $('#ms').onclick=send;$('#mi').onkeydown=e=>{if(e.key==='Enter')send()};
 $('#bk').onclick=()=>{$('#main').classList.add('rv');$('#main').classList.remove('v')};
-$('#gear').onclick=()=>{$('#set').classList.add('on');drawSet();fx()};
+$('#gear').onclick=()=>{if(window.gcGo&&window.gcSettings){window.gcGo('settings');return}$('#set').classList.add('on');drawSet();fx()};
 $('#adb').onclick=()=>{tab='Админ';$('#set').classList.add('on');drawSet();fx()};
 
 /* ===== плеер ===== */
@@ -2669,11 +2708,12 @@ function agOpen(){const old=document.querySelector('.agx');if(old)old.remove();
 window.gcAdminCan=()=>{try{return gcCan('gifts')}catch(e){return false}};window.gcAdminGive=ph=>{window.GCPRE=ph;agOpen()};
 window.gcGiftOk=g=>{try{return ['cat','clk'].includes(g.k)&&Number.isInteger(g.up.m)&&g.up.m>=0&&g.up.m<GL({k:g.k,up:{m:0,v:2}}).L.length&&Number.isInteger(g.up.b)&&!!BD[g.up.b]}catch(e){return false}};
 window.GCGIFT={art:gArt,title:gTitle,open:openGift,marketUI:marketUI,send:send,state:GS,find:id=>{let r=null;(users||[]).forEach(u=>(u.gifts||[]).forEach(g=>{if(g&&g.id===id)r=g}));return r}};if(window.GCDROP){window.GCDROP.zipBox=zipBox;window.GCDROP.botBox=botBox}
+window.giftsTab=giftsTab;
 const _dg=drawSet;
 drawSet=function(){_dg();const tb=$('#tabs'),sb=$('#sb');sb.classList.toggle('admg',tab==='Админ');
  const nn=(user.gifts||[]).filter(g=>g.new).length,b=h('button',tab==='Подарки'?'on':'','🎁 Подарки'+(nn?' · '+nn:''));
  b.onclick=()=>{tab='Подарки';drawSet();fx()};tb.insertBefore(b,tb.children[2]||null);
- if(tab==='Подарки')giftsTab();
+ if(tab==='Подарки')(window.giftsTab||giftsTab)();
 
  if(tab==='Профиль'){const gb=h('button','wbtn');gb.innerHTML="<span class='wi'>🎁</span><span class='wt'><b>Подарки</b><small>Подарить, улучшить и продать</small></span><span class='wn'></span>";gb.querySelector('.wn').textContent=(user.gifts||[]).length;gb.onclick=()=>{tab='Подарки';drawSet();fx()};const w=sb.querySelector('.wbtn');if(w)w.after(gb);else sb.prepend(gb)}};
 })();
@@ -3543,7 +3583,7 @@ mo.observe($('#main'),{attributes:true,attributeFilter:['class','style']});
 if(pvEl())mo.observe(pvEl(),{attributes:true,attributeFilter:['class']});
 mob.addEventListener('change',navSync);
 window.gcNavWatch=()=>{mo.observe(gcSettings.el,{attributes:true,attributeFilter:['style']});navSync()};
-window.gcNavBadge=chatBadge;setInterval(chatBadge,1000);
+window.gcNavBadge=chatBadge;window.gcGo=go;setInterval(chatBadge,1000);
 
 const _dme=drawMe;drawMe=function(){_dme.apply(this,arguments);navSync()};
 const _dsn=drawSet;
@@ -7526,6 +7566,10 @@ window.gcGiftBgApply=function(root,u){
  const avEl=n=>{const a=h('div','pc-av',(n||'К').trim().slice(0,1).toUpperCase());const x=hue(n);a.style.background='linear-gradient(135deg,hsl('+x+',70%,58%),hsl('+((x+40)%360)+',70%,42%))';return a};
  let bdEdit=false;
  const F={};
+ /* после перехода на вкладку «Публикации» прокручиваем к форме и (по желанию) ставим курсор в поле */
+ const reveal=(focus)=>{setTimeout(()=>{const pv=document.querySelector('.bk.pv');if(!pv)return;const el=pv.querySelector('.pc-f')||pv.querySelector('.pc-post');if(!el)return;
+  try{el.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){el.scrollIntoView()}
+  if(focus){const i=el.querySelector('input,textarea');if(i)setTimeout(()=>{try{i.focus({preventScroll:true})}catch(e){}},420)}},90)};
  /* день рождения: вставляется в карточку с данными */
  F.bd=function(card,u,own,redraw){
   const mk=(v,l,f)=>{const r=h(f?'button':'div','pf-r'),vv=h('div','pf-v');vv.textContent=v;r.append(vv,h('div','pf-l',l));if(f)r.onclick=f;return r};
@@ -7540,21 +7584,21 @@ window.gcGiftBgApply=function(root,u){
  F.chan=function(sc,u,own,openPosts){
   const c=u.pch;
   if(!c||!c.n){
-   if(own){const b=h('button','pc-card pc-add','＋ Создать свой канал');b.style.marginTop='12px';b.onclick=openPosts;sc.append(b)}
+   if(own){const b=h('button','pc-card pc-add','＋ Создать свой канал');b.style.marginTop='12px';b.onclick=()=>{openPosts();reveal(true)};sc.append(b)}
    return}
   const ps=c.posts||[],last=ps[0];
   const sec=h('div','pc-sec');sec.append(h('span',null,'Канал'),h('span',null,ps.length+' '+pl(ps.length)));
   const b=h('button','pc-card');b.append(avEl(c.n));
   const m=h('div','pc-b');m.append(h('b',null,c.n),h('span',null,last?last.t:(c.about||'Публикаций пока нет')));
   b.append(m);if(last)b.append(h('small','pc-d',dstr(last.ts)));
-  b.onclick=openPosts;sc.append(sec,b)};
+  b.onclick=()=>{openPosts();reveal(false)};sc.append(sec,b)};
  /* вкладка «Публикации» */
  F.posts=function(body,u,own,redraw){
   const c=u.pch;
   if(!c||!c.n){
    if(!own){body.append(h('div','mu','Публикаций пока нет'));return}
    const f=h('div','pc-f'),n=h('input'),a=h('input');n.maxLength=30;n.placeholder='Название канала';a.maxLength=80;a.placeholder='О чём канал (необязательно)';
-   f.append(h('div','mu','Свой канал: пишите публикации, они будут видны в вашем профиле.'),n,a,bt('Создать канал',()=>{const v=n.value.trim();if(!v){toast('Введите название');return}u.pch={n:v,about:a.value.trim(),posts:[]};sv(u);redraw()},'btn'));
+   f.append(h('div','mu','Свой канал: пишите публикации, они будут видны в вашем профиле.'),n,a,bt('Создать канал',()=>{const v=n.value.trim();if(!v){toast('Введите название');return}u.pch={n:v,about:a.value.trim(),posts:[]};sv(u);redraw();toast('Канал «'+v+'» создан');reveal(false)},'btn'));
    body.append(f);return}
   const ps=c.posts||(c.posts=[]);
   const hd=h('div','pc-card');hd.style.cssText='margin:0;width:100%;cursor:default';hd.append(avEl(c.n));const m=h('div','pc-b');m.append(h('b',null,c.n),h('span',null,c.about||ps.length+' '+pl(ps.length)));hd.append(m);body.append(hd);
@@ -8164,6 +8208,58 @@ sync();
 })();
 
 </script>
+<style id="gc-net-css">
+#login .gcn-box{display:grid;gap:10px;text-align:left}
+#login .gcn-b{height:44px!important}
+#login .gcn-out{font-size:14px;line-height:1.45;color:var(--mu)}
+#login .gcn-out div+div{margin-top:4px}
+#login .gcn-v{margin-top:8px!important;color:var(--tx);font-weight:500}
+</style>
+<script id="gc-net">
+(function(){
+ /* Понятные сообщения о сети + кнопка «Проверить связь».
+    Техническая строка вроде «Unable to resolve host» заменяется объяснением, а кнопка сама находит, где обрыв. */
+ var RX=/resolve host|No address associated|UnknownHost|ENOTFOUND|Failed to fetch|NetworkError|Network request failed|Load failed|ERR_NAME|ERR_INTERNET|ERR_CONNECTION|timed out|jsonp (blocked|timeout)|Нет связи с сервером|Не удалось создать запрос/i;
+ var HOST='gramcord.online';
+ function t(u,o){var c=new AbortController(),to=setTimeout(function(){c.abort()},8000);
+  return fetch(u,Object.assign({signal:c.signal,cache:'no-store'},o||{})).finally(function(){clearTimeout(to)})}
+ async function check(){
+  var net=false,doh=false,ip='',site=false;
+  try{var r=await t('https://1.1.1.1/cdn-cgi/trace');net=r.ok}catch(e){}
+  if(net){try{var r2=await t('https://1.1.1.1/dns-query?name='+HOST+'&type=A',{headers:{accept:'application/dns-json'}});var j=await r2.json();doh=true;
+    var a=(j.Answer||[]).filter(function(x){return x.type===1})[0];ip=a?a.data:''}catch(e){}}
+  try{await t('https://'+HOST+'/api.php',{mode:'no-cors'});site=true}catch(e){}
+  var rows=[(net?'✓':'✗')+' Интернет (без DNS): '+(net?'работает':'нет ответа'),
+            (net?(ip?'✓':(doh?'✗':'?')):'–')+' Домен '+HOST+' в публичном DNS: '+(ip?ip:(doh?'не найден':'не удалось проверить')),
+            (site?'✓':'✗')+' Доступ к серверу с этого телефона: '+(site?'есть':'нет')];
+  var v;
+  if(!net)v='Нет интернета, либо Android не даёт приложению выход в сеть. Включите мобильные данные или Wi-Fi. На Xiaomi проверьте: Настройки → Приложения → Gramcord → Ограничение трафика → разрешить сеть.';
+  else if(site)v='Связь с сервером есть. Нажмите кнопку входа ещё раз.';
+  else if(ip)v='Интернет работает, домен существует ('+ip+'), но сеть телефона его не находит: DNS оператора или Wi-Fi не знает этот адрес. Включите VPN или откройте Настройки → Сеть → Частный DNS → укажите dns.google и повторите.';
+  else if(doh)v='Интернет работает, но домен '+HOST+' не найден даже в публичном DNS. Проверьте у регистратора домена A-запись и NS-серверы.';
+  else v='Интернет работает, но проверить DNS не удалось. Попробуйте VPN или Частный DNS (dns.google).';
+  return {rows:rows,verdict:v}}
+ window.gcNetCheck=check;
+ var FRIENDLY='Нет связи с сервером gramcord.online. Проверьте интернет. Если интернет есть — нажмите «Проверить связь».';
+ function decorate(el){
+  var s=el.textContent||'';
+  if(el.dataset.gcn){ if(s!==FRIENDLY){delete el.dataset.gcn;var o=el.parentNode&&el.parentNode.querySelector('.gcn-box[data-for="'+el.id+'"]');if(o)o.remove()} return }
+  if(!s||!RX.test(s))return;
+  el.dataset.gcn='1';el.textContent=FRIENDLY;
+  var box=document.createElement('div');box.className='gcn-box';box.dataset.for=el.id||'';
+  var b=document.createElement('button');b.type='button';b.className='btn g gcn-b';b.textContent='Проверить связь';
+  var out=document.createElement('div');out.className='gcn-out';
+  b.onclick=async function(){b.disabled=true;b.textContent='Проверяю…';out.textContent='';
+   try{var r=await check();out.innerHTML='';r.rows.forEach(function(x){var d=document.createElement('div');d.textContent=x;out.appendChild(d)});
+     var v=document.createElement('div');v.className='gcn-v';v.textContent=r.verdict;out.appendChild(v)}catch(e){out.textContent='Проверка не удалась: '+(e&&e.message||e)}
+   b.disabled=false;b.textContent='Проверить ещё раз'};
+  box.append(b,out);el.insertAdjacentElement('afterend',box)}
+ function scan(){document.querySelectorAll('#login .err').forEach(decorate)}
+ new MutationObserver(scan).observe(document.body,{childList:true,subtree:true,characterData:true});
+ scan()
+})();
+</script>
+<style id="gcone">/* единые настройки: вкладки старого окна скрыты, переход по разделам идёт из списка настроек и нижней панели; кнопка ‹ в шапке возвращает назад */ #set #tabs{display:none!important}</style>
 </body>
 <style id="gc-remove-cyber-dock">
 #gc-cyber-dock,
