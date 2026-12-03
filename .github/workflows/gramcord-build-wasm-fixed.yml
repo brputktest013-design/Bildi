@@ -31,28 +31,34 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Locate Rust project
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f "rust-core/Cargo.toml" ]; then
-            manifest="rust-core/Cargo.toml"
-          elif [ -f "Cargo.toml" ]; then
-            manifest="Cargo.toml"
-          else
-            manifest="$(find . -type f -name Cargo.toml -not -path './.git/*' -print -quit)"
-          fi
-          if [ -z "${manifest:-}" ] || [ ! -f "$manifest" ]; then
-            echo "ERROR: Cargo.toml not found. Upload the Rust project folder (rust-core) to the repository root."
-            echo "Repository root contents:"
-            ls -la
-            exit 1
-          fi
-          rust_dir="$(dirname "$manifest")"
-          echo "RUST_MANIFEST=$manifest" >> "$GITHUB_ENV"
-          echo "RUST_DIR=$rust_dir" >> "$GITHUB_ENV"
-          echo "Using Rust manifest: $manifest"
-          echo "Using Rust directory: $rust_dir"
+    shell: bash
+    run: |
+      set -euo pipefail
 
+      if [ ! -f "rust-core/Cargo.toml" ]; then
+        ARCHIVE="$(find . -maxdepth 1 -type f \
+          ￼ \
+          ! -iname '*fallback*' | head -n 1)"
+
+        if [ -z "$ARCHIVE" ]; then
+          echo "ERROR: Gramcord Rust ZIP not found"
+          ls -la
+          exit 1
+        fi
+
+        echo "Extracting $ARCHIVE"
+        unzip -oq "$ARCHIVE" \
+          'rust-core/*' \
+          'wasm-loader.js' \
+          '.htaccess-reg.ru' \
+          'README_REG_RU_DEPLOY.md' \
+          -d .
+      fi
+
+      test -s rust-core/Cargo.toml
+      test -s rust-core/src/lib.rs
+      echo "Rust project successfully located"
+      cancel-timeout-minutes:
       - name: Install stable Rust and WebAssembly target
         uses: dtolnay/rust-toolchain@stable
         with:
