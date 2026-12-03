@@ -1,0 +1,157 @@
+name: Build Gramcord Rust WASM and REG.RU package
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'rust-core/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'index.html'
+      - 'wasm-loader.js'
+      - '.htaccess-reg.ru'
+      - 'README_REG_RU_DEPLOY.md'
+      - '.github/workflows/build-wasm.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gramcord-wasm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Gramcord WASM
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Locate Rust project
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "rust-core/Cargo.toml" ]; then
+            manifest="rust-core/Cargo.toml"
+          elif [ -f "Cargo.toml" ]; then
+            manifest="Cargo.toml"
+          else
+            manifest="$(find . -type f -name Cargo.toml -not -path './.git/*' -print -quit)"
+          fi
+          if [ -z "${manifest:-}" ] || [ ! -f "$manifest" ]; then
+            echo "ERROR: Cargo.toml not found. Upload the Rust project folder (rust-core) to the repository root."
+            echo "Repository root contents:"
+            ls -la
+            exit 1
+          fi
+          rust_dir="$(dirname "$manifest")"
+          echo "RUST_MANIFEST=$manifest" >> "$GITHUB_ENV"
+          echo "RUST_DIR=$rust_dir" >> "$GITHUB_ENV"
+          echo "Using Rust manifest: $manifest"
+          echo "Using Rust directory: $rust_dir"
+
+      - name: Install stable Rust and WebAssembly target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt
+
+      - name: Verify Rust installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustc --version
+          cargo --version
+          rustfmt --version
+          rustup target list --installed | grep -Fx wasm32-unknown-unknown
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            ${{ env.RUST_DIR }} -> ${{ env.RUST_DIR }}/target
+
+      - name: Format Rust code
+        shell: bash
+        run: cargo fmt --manifest-path "$RUST_MANIFEST" --all
+
+      - name: Check native Rust compilation
+        run: cargo check --manifest-path "$RUST_MANIFEST"
+
+      - name: Run Rust tests
+        run: cargo test --manifest-path "$RUST_MANIFEST"
+
+      - name: Check WebAssembly target
+        run: cargo check --manifest-path "$RUST_MANIFEST" --target wasm32-unknown-unknown
+
+      - name: Build optimized WebAssembly
+        run: cargo build --manifest-path "$RUST_MANIFEST" --release --target wasm32-unknown-unknown
+
+      - name: Install matching wasm-bindgen CLI
+        run: cargo install wasm-bindgen-cli --version 0.2.100 --locked
+
+      - name: Verify wasm-bindgen CLI
+        shell: bash
+        run: |
+          wasm-bindgen --version
+          wasm-bindgen --version | grep -F '0.2.100'
+
+      - name: Generate JavaScript bindings
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pkg
+          wasm-bindgen \
+            --target web \
+            --out-dir pkg \
+            --out-name gramcord_rust_core \
+            "$RUST_DIR/target/wasm32-unknown-unknown/release/gramcord_rust_core.wasm"
+
+      - name: Verify generated WASM package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s pkg/gramcord_rust_core.js
+          test -s pkg/gramcord_rust_core_bg.wasm
+          for export in normalize_phone canonical_json sort_messages dedupe_users normalize_messages merge_messages filter_messages toggle_reaction unread_count remove_message prepare_media legacy_media_source validate_media_message; do
+            grep -q "$export" pkg/gramcord_rust_core.js || { echo "Missing WASM export: $export"; exit 1; }
+          done
+
+      - name: Verify REG.RU deployment inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in index.html wasm-loader.js .htaccess-reg.ru README_REG_RU_DEPLOY.md; do
+            test -s "$file" || { echo "Missing required deployment file at repository root: $file"; exit 1; }
+          done
+
+      - name: Assemble REG.RU package
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf deploy
+          mkdir -p deploy/pkg
+          cp index.html wasm-loader.js deploy/
+          cp .htaccess-reg.ru deploy/.htaccess
+          cp README_REG_RU_DEPLOY.md deploy/
+          cp -a pkg/. deploy/pkg/
+          cd deploy
+          zip -qr ../gramcord-reg.ru-ready.zip .
+          unzip -t ../gramcord-reg.ru-ready.zip
+
+      - name: Upload REG.RU deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gramcord-reg.ru-ready
+          path: gramcord-reg.ru-ready.zip
+          if-no-files-found: error
+
+      - name: Upload raw WASM package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gramcord-wasm-pkg
+          path: pkg/
+          if-no-files-found: error
