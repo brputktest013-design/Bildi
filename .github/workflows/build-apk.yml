@@ -24,6 +24,44 @@ jobs:
             git commit -m "add signing key"
             git push
           fi
+      - name: Шрифты (скачиваются один раз и сохраняются в репозитории)
+        run: |
+          if [ ! -f fonts/fonts.css ]; then
+            mkdir -p /tmp/fp && cd /tmp/fp && npm init -y >/dev/null 2>&1
+            for p in rubik bad-script caveat comfortaa literata lobster marck-script montserrat-alternates neucha oswald pacifico philosopher pixelify-sans playfair-display ruslan-display rubik-wet-paint russo-one stalinist-one tektur unbounded yeseva-one; do
+              npm install --no-save --no-audit --no-fund --silent @fontsource/$p || echo "пропуск $p"
+            done
+            cd "$GITHUB_WORKSPACE"
+            cat > /tmp/fonts_gen.py <<'PY'
+          import os,re,shutil,sys
+          NM=os.path.join(sys.argv[1],'node_modules','@fontsource'); OUT='fonts'
+          FAM=[('rubik','Rubik',[400,600,700]),('bad-script','Bad Script',None),('caveat','Caveat',None),('comfortaa','Comfortaa',None),('literata','Literata',None),('lobster','Lobster',None),('marck-script','Marck Script',None),('montserrat-alternates','Montserrat Alternates',None),('neucha','Neucha',None),('oswald','Oswald',None),('pacifico','Pacifico',None),('philosopher','Philosopher',None),('pixelify-sans','Pixelify Sans',None),('playfair-display','Playfair Display',None),('ruslan-display','Ruslan Display',None),('rubik-wet-paint','Rubik Wet Paint',None),('russo-one','Russo One',None),('stalinist-one','Stalinist One',None),('tektur','Tektur',None),('unbounded','Unbounded',None),('yeseva-one','Yeseva One',None)]
+          RNG={'cyrillic':'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116','latin':'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'}
+          os.makedirs(OUT,exist_ok=True);css=[];ok=[];miss=[]
+          for pid,name,ws in FAM:
+              d=os.path.join(NM,pid,'files')
+              if not os.path.isdir(d): miss.append(name);continue
+              have={}
+              for f in os.listdir(d):
+                  m=re.fullmatch(re.escape(pid)+r'-(cyrillic|latin)-(\d+)-normal\.woff2',f)
+                  if m: have.setdefault(int(m.group(2)),{})[m.group(1)]=f
+              if not have: miss.append(name);continue
+              want=ws or [500 if 500 in have else min(have)]
+              for w in want:
+                  if w not in have: w=min(have,key=lambda x:abs(x-w))
+                  for sub,f in have[w].items():
+                      shutil.copy(os.path.join(d,f),os.path.join(OUT,f))
+                      css.append("@font-face{font-family:'%s';font-style:normal;font-weight:%d;font-display:swap;src:url(%s) format('woff2');unicode-range:%s}"%(name,w,f,RNG[sub]))
+              ok.append(name)
+          open(os.path.join(OUT,'fonts.css'),'w').write('\n'.join(css)+'\n')
+          print('шрифты готовы:',', '.join(ok));print('не нашлись:',', '.join(miss) or '-')
+          PY
+            python3 /tmp/fonts_gen.py /tmp/fp
+            git config user.name github-actions
+            git config user.email github-actions@users.noreply.github.com
+            git add -f fonts
+            git commit -m "add fonts" && git push || true
+          fi
       - name: Создать Android-проект
         run: |
           test -f index.html || { echo "Нет index.html в корне репозитория"; exit 1; }
@@ -127,6 +165,14 @@ jobs:
             }
 
             class Bridge {
+              @JavascriptInterface public void open(String url) {
+                runOnUiThread(() -> {
+                  try {
+                    if (url != null && url.startsWith("https://gramcord.online/"))
+                      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                  } catch (Exception e) {}
+                });
+              }
               @JavascriptInterface public void http(String id, String url, String method, String body) {
                 new Thread(() -> {
                   int status = 0;
@@ -167,4 +213,3 @@ jobs:
         with:
           name: gramcord-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-          
